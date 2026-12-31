@@ -1,12 +1,13 @@
 ---
 name: muse-backup
 description: 把 Muse 的记忆、规则、任务目标和工作文件全量备份到 Google Drive（固定名 muse-backup.zip），新号上按固定名取回合并恢复。用户说装上备份 skill、保存现在的数据、拿回旧数据、自动备份时使用。
-version: 1.5.0
+version: 1.5.1
 ---
 
 # Muse 自动备份 skill
 
-> 版本：v1.5（2026-12-31）——每次运行先按第 6 节查更新，有新版自动拉取。
+> 版本：v1.5.1（2026-12-31）——每次运行先按第 6 节查更新，有新版自动拉取。
+> 安装位置统一优先 `~/workspace/custom-skills/muse-backup/`；若环境同时存在 `~/custom-skills/`，已有安装在那里的兼容沿用，不要两处各装一份。
 > 装上以后，先问用户「拿回旧数据」还是「保存现在的数据」，用户选了才跑。
 > 核心原则：备份的是记忆、规则、任务、目标和工作文件，不是聊天原文，也不是密码。
 > 全量像素级备份：除了视频先问用户，其他所有用户文件通通原样备份，图片不转码、不压缩、不改尺寸，解压后和原来逐字节一致。
@@ -31,7 +32,7 @@ version: 1.5.0
 - 官方「设置 > 数据控制 > 下载你的 Agent 数据」那个按钮点不了，自动化不了。完整聊天记录原文只能用户自己手动点下载。
 - 聊天原文不能恢复成聊天。恢复只能把记忆、文件、任务清单合并进来，聊天只能通过官方 Import chats 总结进记忆。
 - 手机里的文件翻不到。密码、密钥、银行卡号不备份、不进 ZIP，放保险库 / 密码管理器里。
-- **全量备份里唯一不备的：** ① 下载的视频文件夹（`workspace/gufeng-duanju/`、`workspace/douyin-naodong/`、`workspace/downloads/`）；② 程序环境（`venv/`、`.venv/`、`*-venv/`、`node_modules/`、`.git/`、`__pycache__/`、隐藏目录如 `.npm-cache/`、`.cache/`）；③ 密码、密钥（`service-account.json`、`creds.json`、`.fernet-key`、`.env*`、`*.pem`、`*.key`）；④ 缓存、缩略图、浏览器 profile（`.thumbnails/`、`thumbs/`、`profiles/` 等，含 cookie/登录态）；⑤ 备份包自己（`muse-backup*.zip`）；⑥ `hidden_files/`（内部运行记录）；⑦ `memory/bank/`、`memory/index/`（系统内部）；⑧ 本机设置 `custom-skills/muse-backup/config.md`（含本机 Drive 文件夹 ID 和运行状态，恢复时不能把旧账号的设置带回来覆盖新号）；⑨ 视频（先问用户，用户说要才备）。除此之外，工作区里所有文件都备，一个不许漏。排除规则已写死在 `backup_helper.py` 里。
+- **全量备份里唯一不备的：** ① 下载的视频文件夹（`workspace/gufeng-duanju/`、`workspace/douyin-naodong/`、`workspace/downloads/`）；② 程序环境（`venv/`、`.venv/`、`*-venv/`、`node_modules/`、`.git/`、`__pycache__/`、隐藏目录如 `.npm-cache/`、`.cache/`）；③ 密码、密钥（`service-account.json`、`creds.json`、`.fernet-key`、`.env*`、`*.pem`、`*.key`）；④ 缓存、缩略图、浏览器 profile（`.thumbnails/`、`thumbs/`、`profiles/` 等，含 cookie/登录态）；⑤ 备份包自己（`muse-backup*.zip`）；⑥ `hidden_files/`（内部运行记录）；⑦ `memory/bank/`、`memory/index/`（系统内部）；⑧ 本机设置 `~/workspace/custom-skills/muse-backup/config.md`（含本机 Drive 文件夹 ID 和运行状态，恢复时不能把旧账号的设置带回来覆盖新号）；⑨ 视频（先问用户，用户说要才备）。除此之外，工作区里所有文件都备，一个不许漏。排除规则已写死在 `backup_helper.py` 里。
 
 ## 1. 装上以后先问（必须先问，不许直接跑）
 
@@ -67,12 +68,12 @@ version: 1.5.0
 不要现场手写扫描命令，统一跑同目录的 `backup_helper.py`：
 
 ```bash
-python3 custom-skills/muse-backup/backup_helper.py scan --home ~            # 先看文字/图片/视频各多少
-python3 custom-skills/muse-backup/backup_helper.py pack --home ~ \
+python3 ~/workspace/custom-skills/muse-backup/backup_helper.py scan --home ~            # 先看文字/图片/视频各多少
+python3 ~/workspace/custom-skills/muse-backup/backup_helper.py pack --home ~ \
   --out ~/workspace/muse-backup.zip \
   --extra tasks-and-goals.md=<本地清单路径> \
   --extra backup-info.md=<本地说明路径>     # 视频要备时加 --include-videos
-python3 custom-skills/muse-backup/backup_helper.py verify-zip --zip <下载回来的包>
+python3 ~/workspace/custom-skills/muse-backup/backup_helper.py verify-zip --zip <下载回来的包>
 ```
 
 打包范围（脚本已写死，不要自己加减）：
@@ -137,7 +138,7 @@ python3 custom-skills/muse-backup/backup_helper.py verify-zip --zip <下载回�
 
 - 按用户定的天数设定时任务，默认**凌晨 3 点**（用户时区），用户也可以自己改。定时任务跑第 3.2–3.4a 节流程，走定时模式（第 2 节）：禁止交互阻塞，空间不够自动删旧备份，不半夜提醒用户，最新和上一次绝不删。
 - 定时任务不要重复建：建之前先查已有的任务，同名任务已在就不要再建一个。
-- **运行状态必须持久化，不能只靠会话记忆：** 每次运行（成功或失败）都把下面字段写进本机 `custom-skills/muse-backup/config.md` 的运行状态区，字段格式见 `config.example.md`：
+- **运行状态必须持久化，不能只靠会话记忆：** 每次运行（成功或失败）都把下面字段写进本机 `~/workspace/custom-skills/muse-backup/config.md` 的运行状态区，字段格式见 `config.example.md`：
   - `最近运行时间`（带时区，如 `2026-12-31 03:00 Asia/Shanghai`）
   - `最近运行状态`（成功 / 失败）
   - `失败原因`（失败时写明哪一步、为什么；成功时清空）
@@ -161,7 +162,7 @@ python3 custom-skills/muse-backup/backup_helper.py verify-zip --zip <下载回�
    - **A 类，原样复制：** 新号原本没有的文件（静态文件、图片、文档、脚本等），直接复制进来，逐字节一致。恢复后严格比对文件名 + 大小 + sha256。
    - **B 类，文本合并：** 新号已经有、且是记忆/规则类文本的文件（如 `MEMORY.md`、`USER.md`、`IDENTITY.md`、`SOUL.md`、`AGENTS.md`、同天笔记 `memory/<日期>.md`、同名 `people/`、`groups/` 页面），做文本合并。合并后的文件大小和 sha256 必然和 ZIP 原文件不同，**禁止强制 sha256 一致，禁止为了对上校验码用旧包覆盖新号内容。**
    - 新号已有、但不是记忆/规则类的同名工作文件：不覆盖。旧版另存为同目录 `<文件名>.旧备份<日期>` 或问用户，恢复汇报里列出来。
-   - **`config.md` 特殊处理：** 备份包里本来就不含 `custom-skills/muse-backup/config.md`（第 0 节）。万一旧版本备份包里带了它，恢复时**绝不覆盖新号的 config.md**——旧包里的 Google 账号、Drive 文件夹 ID、运行状态都是旧账号的，带回来会让新号去错的文件夹找备份。最多只参考里面的频率、视频选择等偏好，写进新号 config 前先和当前账号、当前文件夹 ID 核对。
+   - **`config.md` 特殊处理：** 备份包里本来就不含 `~/workspace/custom-skills/muse-backup/config.md`（第 0 节）。万一旧版本备份包里带了它，恢复时**绝不覆盖新号的 config.md**——旧包里的 Google 账号、Drive 文件夹 ID、运行状态都是旧账号的，带回来会让新号去错的文件夹找备份。最多只参考里面的频率、视频选择等偏好，写进新号 config 前先和当前账号、当前文件夹 ID 核对。
 4. **B 类直接合并，不问用户“以哪边为准”：**
    - 新号现有的内容全部保留，不删、不盖。
    - 旧备份的内容全部加进来，重复的去重。
@@ -169,7 +170,7 @@ python3 custom-skills/muse-backup/backup_helper.py verify-zip --zip <下载回�
 5. `tasks-and-goals.md`：按清单重建目标和定时任务，一个一个建，建完逐个核对。定时任务不要重复建。重建的定时任务走新版流程（临时名上传、原子轮换、状态写 config）。
 6. **恢复后分两类校验（必须做，不许跳过）：**
    - 把 B 类合并文件路径一行一个写进清单文件，跑：
-     `python3 custom-skills/muse-backup/backup_helper.py verify-restore --zip <备份包> --home ~ --merged <B类清单>`
+     `python3 ~/workspace/custom-skills/muse-backup/backup_helper.py verify-restore --zip <备份包> --home ~ --merged <B类清单>`
    - **A 类：** 脚本严格比对文件名、大小、sha256，全对才算恢复成功。少一个、错一个，把文件名列出来告诉用户，再从 ZIP 里单独补回来，补完再验。
    - **B 类：** 脚本只查文件存在。内容由 Muse 核对三件事并写进汇报：新号原内容未丢、旧条目已合入、冲突已列出。三件都确认才算 B 类恢复完。
    - 校验结果写进汇报：A 类共几个、几个对上、几个缺失；B 类几个文件、合并核对结果、冲突几条。任务和目标没逐个核对完，不许报“恢复完了”。
@@ -217,10 +218,10 @@ python3 custom-skills/muse-backup/backup_helper.py verify-zip --zip <下载回�
 2. **GitHub 拉不到时走 Drive 兜底，注意那是 ZIP 不是文本：** Drive 直链 `https://drive.google.com/uc?export=download&id=14gzvt3Wa0c2C-7gkbNOttBfHARj7ZeCz` 下载的是打包好的 `muse-backup-skill.zip`。必须先下载到临时位置、解压，再从解压出的 `muse-backup/` 里取 `SKILL.md`、`README.md`、`config.example.md`、`backup_helper.py`。**绝不许把 ZIP 文件直接覆盖到 `SKILL.md` 上**，那会把 skill 写坏成二进制文件。覆盖前先验新文件是可读文本、开头有 YAML Frontmatter 且 `name: muse-backup`。
 3. **版本号按数字段逐段比较**，不许按字符串比：把 `v1.10` 和 `v1.4` 拆成数字段 `[1,10]` 和 `[1,4]` 逐段比，`v1.10` 更新。可用 `backup_helper.py version-compare v1.10 v1.4`。远程版本号比本地大就是有新版；一样就是没有；拉不到、打不开，就按本地旧版继续跑。
 4. 有新版：先把本地旧的 `SKILL.md`、`README.md`、`backup_helper.py` 备份一份（改名加 `.旧版` 后缀留着），再把新版替换掉，重新读一遍新版，再按新版跑。更新完告诉用户“已更新到 vX.X，改了什么”。
-5. **安装/更新后必须核对落盘：** 确认 `custom-skills/muse-backup/` 目录存在，`SKILL.md`、`README.md`、`config.example.md`、`backup_helper.py` 四个文件真实落盘、大小不为零，读 `SKILL.md` 开头 Frontmatter 核对 `name` 和 `version`。核对不过就说装不上、请用户重发，不要假装装好了。
+5. **安装/更新后必须核对落盘：** 确认 `~/workspace/custom-skills/muse-backup/` 目录存在（若环境同时有 `~/custom-skills/`，优先用 `~/workspace/custom-skills/`，已有安装在 `~/custom-skills/muse-backup/` 的兼容沿用，不要两处各装一份），`SKILL.md`、`README.md`、`config.example.md`、`backup_helper.py` 四个文件真实落盘、大小不为零，读 `SKILL.md` 开头 Frontmatter 核对 `name` 和 `version`。核对不过就说装不上、请用户重发，不要假装装好了。
 
 **用户的设置不许重设（最重要）：**
-- 用户的设置和运行状态存在本机 `custom-skills/muse-backup/config.md` 里：备份频率、几点跑、视频备不备、Google 账号、Drive 文件夹和文件夹 ID、旧备份清理、最近运行状态。第一次跑的时候按 `config.example.md` 建这个文件，以后每次都读它，运行后只更新状态字段。
+- 用户的设置和运行状态存在本机 `~/workspace/custom-skills/muse-backup/config.md` 里：备份频率、几点跑、视频备不备、Google 账号、Drive 文件夹和文件夹 ID、旧备份清理、最近运行状态。第一次跑的时候按 `config.example.md` 建这个文件，以后每次都读它，运行后只更新状态字段。
 - 更新 skill 只换流程文件（`SKILL.md`、`README.md`、`config.example.md`、`backup_helper.py`），**绝不删、绝不改 `config.md` 的用户设置**，也不许让用户重新走一遍“拿回旧数据 / 保存现在的数据”、重新选频率、重新连 Drive。
 - 新版如果加了新的设置项：交互模式只问用户这一个新项、只问一次，给出推荐默认；用户没回就按默认跑。定时模式不问、不等，直接按默认跑并把新项和默认值写进 `config.md` 状态，`是否待提醒` 标“是”，下次会话告诉用户。不要因为没确认就不更新、不备份。例外：第 3.4a 节旧备份自动删除是默认开的，不用问用户、不用等确认。
 - 更新后第一次跑完，汇报里写清楚：更新到哪个版本、改了哪几条、用户的旧设置哪些保留了、新项按什么默认跑的。

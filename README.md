@@ -16,7 +16,7 @@
 ```text
 请帮我安装 Muse 自动备份 skill，并马上运行。
 
-1. 先建好目录 custom-skills/muse-backup/，从公开仓库拉取 muse-backup/ 下的全部必需文件
+1. 先建好目录 ~/workspace/custom-skills/muse-backup/（若同时存在 ~/custom-skills 且已装在那里，兼容沿用，不要两处各装一份），从公开仓库拉取 muse-backup/ 下的全部必需文件
 （SKILL.md、README.md、config.example.md、backup_helper.py）装进去，不用登录 GitHub：
 https://raw.githubusercontent.com/Lerazy/muse_data_backup/main/muse-backup/SKILL.md
 https://raw.githubusercontent.com/Lerazy/muse_data_backup/main/muse-backup/README.md
